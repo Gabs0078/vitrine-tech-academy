@@ -11,3 +11,6 @@ src/generated/prisma/
 .claude/
 .windsurf/
 skills-lock.json
+
+dev.db
+dev.db-journal
