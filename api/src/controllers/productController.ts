@@ -17,6 +17,7 @@ import {
   findProductById,
   listProducts,
   updateProduct,
+  updateProductImage,
 } from '../services/productService.js';
 
 export async function listProductsController(
@@ -107,6 +108,27 @@ export async function deleteProductController(
     await deleteProduct(id);
 
     response.status(204).send();
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function uploadProductImageController(
+  request: Request,
+  response: Response,
+  next: NextFunction,
+) {
+  try {
+    const {id} = productIdSchema.parse(request.params);
+
+    if (!request.file) {
+      throw new AppError(400, 'Selecione uma imagem para o produto.');
+    }
+
+    const imagePath = `/uploads/products/${request.file.filename}`;
+    const product = await updateProductImage(id, imagePath);
+
+    response.status(200).json({product});
   } catch (error) {
     next(error);
   }

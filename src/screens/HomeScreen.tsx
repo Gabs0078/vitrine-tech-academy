@@ -1,22 +1,24 @@
-import React, {useMemo, useState} from 'react';
-import {FlatList, StyleSheet, Text, View} from 'react-native';
+import React, {useCallback, useState} from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import {useFocusEffect} from '@react-navigation/native';
 import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 
 import AppButton from '../components/AppButton';
 import AppInput from '../components/AppInput';
 import ProductCard from '../components/ProductCard';
-import {mockProducts} from '../data/products';
 import type {RootStackParamList} from '../navigation/types';
+import {listProducts} from '../services/api';
 import {colors} from '../theme/colors';
+import type {Product} from '../types/Product';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
-
-function normalizeText(value: string) {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-}
 
 function ProductSeparator() {
   return <View style={styles.separator} />;
@@ -24,42 +26,73 @@ function ProductSeparator() {
 
 export default function HomeScreen({navigation}: Props) {
   const [search, setSearch] = useState('');
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
 
-  const filteredProducts = useMemo(() => {
-    const normalizedSearch = normalizeText(search.trim());
-
-    if (!normalizedSearch) {
-      return mockProducts;
-    }
-
-    return mockProducts.filter(product => {
-      const searchableContent = normalizeText(
-        `${product.name} ${product.category} ${product.description}`,
+  const loadProducts = useCallback(async () => {
+    try {
+      setError('');
+      setProducts(await listProducts(search));
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Não foi possível carregar os produtos.',
       );
-
-      return searchableContent.includes(normalizedSearch);
-    });
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
   }, [search]);
 
+  useFocusEffect(
+    useCallback(() => {
+      const timeout = setTimeout(loadProducts, 300);
+      return () => clearTimeout(timeout);
+    }, [loadProducts]),
+  );
+
   const resultText =
-    filteredProducts.length === 1
+    products.length === 1
       ? '1 produto encontrado'
-      : `${filteredProducts.length} produtos encontrados`;
+      : `${products.length} produtos encontrados`;
 
   return (
     <FlatList
       contentContainerStyle={styles.listContent}
-      data={filteredProducts}
+      data={products}
       ItemSeparatorComponent={ProductSeparator}
       keyExtractor={item => String(item.id)}
       keyboardShouldPersistTaps="handled"
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={() => {
+            setRefreshing(true);
+            loadProducts();
+          }}
+        />
+      }
       ListEmptyComponent={
-        <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>Nenhum produto encontrado</Text>
-          <Text style={styles.emptyText}>
-            Tente pesquisar utilizando outro nome ou categoria.
-          </Text>
-        </View>
+        loading ? (
+          <ActivityIndicator color={colors.primary} size="large" />
+        ) : (
+          <View style={styles.empty}>
+            <Text style={styles.emptyTitle}>
+              {error || 'Nenhum produto encontrado'}
+            </Text>
+            <Text style={styles.emptyText}>
+              {error
+                ? 'Confira se a API está executando na porta 3333.'
+                : 'Tente pesquisar utilizando outro nome ou categoria.'}
+            </Text>
+            {error ? (
+              <AppButton title="Tentar novamente" onPress={loadProducts} />
+            ) : null}
+          </View>
+        )
       }
       ListFooterComponent={<View style={styles.footer} />}
       ListHeaderComponent={
@@ -67,17 +100,14 @@ export default function HomeScreen({navigation}: Props) {
           <View style={styles.introduction}>
             <Text style={styles.eyebrow}>VITRINE MOBILE</Text>
             <Text style={styles.title}>Catálogo de produtos</Text>
-
             <Text style={styles.description}>
-              Consulte os produtos disponíveis e encontre o que procura.
+              Produtos carregados diretamente da API e do banco SQLite.
             </Text>
-
             <AppButton
               title="Minha conta"
               onPress={() => navigation.navigate('User')}
             />
           </View>
-
           <AppInput
             autoCapitalize="none"
             autoCorrect={false}
@@ -87,29 +117,24 @@ export default function HomeScreen({navigation}: Props) {
             returnKeyType="search"
             value={search}
           />
-
           <Text style={styles.resultText}>{resultText}</Text>
         </>
       }
       renderItem={({item}) => (
-  <ProductCard
-    product={item}
-    onPress={() =>
-      navigation.navigate('ProductDetails', {
-        productId: item.id,
-      })
-    }
-  />
-)}
+        <ProductCard
+          product={item}
+          onPress={() =>
+            navigation.navigate('ProductDetails', {productId: item.id})
+          }
+        />
+      )}
       showsVerticalScrollIndicator={false}
     />
   );
 }
 
 const styles = StyleSheet.create({
-  listContent: {
-    padding: 20,
-  },
+  listContent: {padding: 20},
   introduction: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
@@ -143,22 +168,20 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginBottom: 12,
   },
-  separator: {
-    height: 12,
-  },
+  separator: {height: 12},
   empty: {
     alignItems: 'center',
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderRadius: 14,
     borderWidth: 1,
+    gap: 12,
     padding: 28,
   },
   emptyTitle: {
     color: colors.text,
     fontSize: 17,
     fontWeight: '700',
-    marginBottom: 6,
     textAlign: 'center',
   },
   emptyText: {
@@ -167,7 +190,5 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     textAlign: 'center',
   },
-  footer: {
-    height: 24,
-  },
+  footer: {height: 24},
 });

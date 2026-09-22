@@ -14,3 +14,6 @@ skills-lock.json
 
 dev.db
 dev.db-journal
+
+uploads/products/*
+!uploads/products/.gitkeep

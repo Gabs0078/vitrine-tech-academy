@@ -1,4 +1,6 @@
 import {AppError} from '../errors/AppError.js';
+import {unlink} from 'node:fs/promises';
+import path from 'node:path';
 import {prisma} from '../lib/prisma.js';
 import type {
   CreateProductInput,
@@ -46,6 +48,24 @@ function serializeProduct(product: ProductRecord) {
     createdAt: product.createdAt,
     updatedAt: product.updatedAt,
   };
+}
+
+async function removeStoredImage(imagePath: string | null) {
+  if (!imagePath?.startsWith('/uploads/products/')) {
+    return;
+  }
+
+  const filename = path.basename(imagePath);
+
+  try {
+    await unlink(path.resolve('uploads', 'products', filename));
+  } catch (error) {
+    const errorCode = (error as NodeJS.ErrnoException).code;
+
+    if (errorCode !== 'ENOENT') {
+      throw error;
+    }
+  }
 }
 
 export async function listProducts(search?: string) {
@@ -128,11 +148,43 @@ export async function updateProduct(
 }
 
 export async function deleteProduct(id: number) {
-  await findProductById(id);
+  const existingProduct = await prisma.product.findUnique({
+    where: {id},
+  });
+
+  if (!existingProduct) {
+    throw new AppError(404, 'Produto não encontrado.');
+  }
 
   await prisma.product.delete({
     where: {
       id,
     },
   });
+
+  await removeStoredImage(existingProduct.imagePath);
+}
+
+export async function updateProductImage(
+  id: number,
+  imagePath: string,
+) {
+  const existingProduct = await prisma.product.findUnique({
+    where: {id},
+  });
+
+  if (!existingProduct) {
+    await removeStoredImage(imagePath);
+    throw new AppError(404, 'Produto não encontrado.');
+  }
+
+  const product = await prisma.product.update({
+    where: {id},
+    data: {imagePath},
+    include: productInclude,
+  });
+
+  await removeStoredImage(existingProduct.imagePath);
+
+  return serializeProduct(product);
 }

@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
+import path from 'node:path';
 
 import {errorMiddleware} from './middlewares/errorMiddleware.js';
 import {authRoutes} from './routes/authRoutes.js';
@@ -12,6 +13,7 @@ app.disable('x-powered-by');
 
 app.use(helmet());
 app.use(cors());
+app.use('/uploads', express.static(path.resolve('uploads')));
 app.use(
   express.json({
     limit: '100kb',

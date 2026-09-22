@@ -1,97 +1,118 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Vitrine Mobile
 
-# Getting Started
+Aplicação de catálogo desenvolvida com React Native, Express, Prisma e SQLite.
+O catálogo público permite pesquisar e consultar produtos. Usuários podem criar
+uma conta e autenticar-se; administradores também podem cadastrar, editar,
+excluir e enviar imagens para os produtos.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+## Funcionalidades
 
-## Step 1: Start Metro
+- catálogo e pesquisa consumindo a API;
+- detalhes dos produtos e imagens;
+- cadastro, login e sessão persistente com JWT;
+- autorização por papéis `USER` e `ADMIN`;
+- CRUD administrativo de produtos;
+- upload JPG, PNG ou WEBP com Multer;
+- limite de 5 MB e nomes de arquivo gerados com UUID;
+- banco SQLite, migrations e seed idempotente;
+- validação com Zod e tratamento centralizado de erros.
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+## Requisitos
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+- Node.js 22 (`.node-version` incluído);
+- JDK e Android SDK configurados;
+- emulador Android em execução.
 
-```sh
-# Using npm
-npm start
+## Configuração da API
 
-# OR using Yarn
-yarn start
+```bash
+cd api
+npm install
+cp .env.example .env
+npm run prisma:generate
+npx prisma migrate deploy
+npx prisma db seed
+npm run dev
 ```
 
-## Step 2: Build and run your app
+A API será disponibilizada em `http://localhost:3333`. O servidor deve continuar
+aberto enquanto o aplicativo estiver sendo utilizado.
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+As credenciais criadas pelo seed são:
 
-### Android
+- administrador: `admin@vitrine.com` / `Admin@123`;
+- usuário: `user@vitrine.com` / `User@123`.
 
-```sh
-# Using npm
+O arquivo `.env` não é versionado. Defina nele uma `JWT_SECRET` aleatória com
+pelo menos 32 caracteres.
+
+## Configuração do aplicativo
+
+Na raiz do projeto:
+
+```bash
+npm install
+npm start -- --reset-cache
+```
+
+Em outro terminal:
+
+```bash
 npm run android
-
-# OR using Yarn
-yarn android
 ```
 
-### iOS
+No emulador Android, o aplicativo acessa a máquina host por
+`http://10.0.2.2:3333`. Para usar um aparelho físico, altere `API_BASE_URL` em
+`src/services/api.ts` para o endereço IP local do computador.
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
+## Verificação automática
 
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
+Aplicativo:
 
-```sh
-bundle install
+```bash
+npm run verify
 ```
 
-Then, and every time you update your native dependencies, run:
+API:
 
-```sh
-bundle exec pod install
+```bash
+cd api
+npm run verify
 ```
 
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
+## Endpoints principais
 
-```sh
-# Using npm
-npm run ios
+| Método | Endpoint | Acesso |
+| --- | --- | --- |
+| `GET` | `/health` | Público |
+| `POST` | `/auth/register` | Público |
+| `POST` | `/auth/login` | Público |
+| `GET` | `/auth/me` | Autenticado |
+| `GET` | `/products` | Público |
+| `GET` | `/products/:id` | Público |
+| `POST` | `/products` | Administrador |
+| `PUT` | `/products/:id` | Administrador |
+| `DELETE` | `/products/:id` | Administrador |
+| `POST` | `/products/:id/image` | Administrador |
 
-# OR using Yarn
-yarn ios
+No endpoint de imagem, envie `multipart/form-data` com o campo `image`.
+
+## Estrutura
+
+```text
+src/
+  components/
+  contexts/
+  navigation/
+  screens/
+  services/
+  theme/
+  types/
+api/
+  prisma/
+  src/controllers/
+  src/middlewares/
+  src/routes/
+  src/services/
+  uploads/products/
 ```
-
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
-
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
-
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.

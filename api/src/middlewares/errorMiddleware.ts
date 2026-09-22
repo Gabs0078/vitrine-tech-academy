@@ -1,4 +1,5 @@
 import type {ErrorRequestHandler} from 'express';
+import multer from 'multer';
 import {ZodError} from 'zod';
 
 import {AppError} from '../errors/AppError.js';
@@ -9,6 +10,16 @@ export const errorMiddleware: ErrorRequestHandler = (
   response,
   _next,
 ) => {
+  if (error instanceof multer.MulterError) {
+    const message =
+      error.code === 'LIMIT_FILE_SIZE'
+        ? 'A imagem deve possuir no máximo 5 MB.'
+        : 'Não foi possível processar o arquivo enviado.';
+
+    response.status(400).json({message});
+    return;
+  }
+
   if (error instanceof ZodError) {
     response.status(400).json({
       message: 'Dados inválidos.',

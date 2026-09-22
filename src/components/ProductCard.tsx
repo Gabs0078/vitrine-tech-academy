@@ -1,6 +1,13 @@
 import React from 'react';
-import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
+import {
+  Image,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 
+import {resolveImageUrl} from '../services/api';
 import {colors} from '../theme/colors';
 import type {Product} from '../types/Product';
 import {formatPrice} from '../utils/formatPrice';
@@ -10,10 +17,8 @@ type ProductCardProps = {
   onPress: () => void;
 };
 
-export default function ProductCard({
-  product,
-  onPress,
-}: ProductCardProps) {
+export default function ProductCard({product, onPress}: ProductCardProps) {
+  const imageUrl = resolveImageUrl(product.imageUrl);
   const stockText =
     product.stock === 1
       ? '1 unidade disponível'
@@ -26,20 +31,22 @@ export default function ProductCard({
       activeOpacity={0.75}
       onPress={onPress}
       style={styles.card}>
-      <View style={styles.imagePlaceholder}>
-        <Text style={styles.imageLetter}>
-          {product.name.charAt(0).toUpperCase()}
-        </Text>
+      <View style={styles.imageContainer}>
+        {imageUrl ? (
+          <Image source={{uri: imageUrl}} style={styles.image} />
+        ) : (
+          <Text style={styles.imageLetter}>
+            {product.name.charAt(0).toUpperCase()}
+          </Text>
+        )}
       </View>
 
       <View style={styles.content}>
         <Text style={styles.category}>{product.category}</Text>
         <Text style={styles.name}>{product.name}</Text>
-
         <Text numberOfLines={2} style={styles.description}>
           {product.description}
         </Text>
-
         <Text style={styles.price}>{formatPrice(product.price)}</Text>
         <Text style={styles.stock}>{stockText}</Text>
       </View>
@@ -56,11 +63,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     overflow: 'hidden',
   },
-  imagePlaceholder: {
+  imageContainer: {
     alignItems: 'center',
     backgroundColor: '#E8F0FF',
     justifyContent: 'center',
     width: 104,
+  },
+  image: {
+    height: '100%',
+    resizeMode: 'cover',
+    width: '100%',
   },
   imageLetter: {
     color: colors.primary,
