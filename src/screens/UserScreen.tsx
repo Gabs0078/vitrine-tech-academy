@@ -1,46 +1,56 @@
 import React from 'react';
-import {View, Text, TouchableOpacity, StyleSheet} from 'react-native';
+import {StyleSheet, Text, View} from 'react-native';
+import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 
-export default function UserScreen({navigation}: any) {
+import AppButton from '../components/AppButton';
+import type {RootStackParamList} from '../navigation/types';
+import {colors} from '../theme/colors';
+
+type Props = NativeStackScreenProps<RootStackParamList, 'User'>;
+
+export default function UserScreen({navigation}: Props) {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>User</Text>
-      <Text style={styles.text}>Esta é a página do usuário.</Text>
+      <View style={styles.content}>
+        <Text style={styles.title}>Minha conta</Text>
 
-      <TouchableOpacity
-        style={styles.button}
-        onPress={() => navigation.goBack()}>
-        <Text style={styles.buttonText}>Voltar para Home</Text>
-      </TouchableOpacity>
+        <Text style={styles.description}>
+          Os dados do usuário autenticado serão exibidos nesta página.
+        </Text>
+
+        <AppButton
+          title="Voltar ao catálogo"
+          onPress={() => navigation.goBack()}
+        />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
+    backgroundColor: colors.background,
     flex: 1,
     justifyContent: 'center',
-    alignItems: 'center',
+    padding: 24,
+  },
+  content: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: 16,
+    borderWidth: 1,
     padding: 24,
   },
   title: {
-    fontSize: 32,
-    fontWeight: 'bold',
+    color: colors.text,
+    fontSize: 30,
+    fontWeight: '700',
     marginBottom: 12,
   },
-  text: {
-    fontSize: 18,
-    marginBottom: 24,
-  },
-  button: {
-    backgroundColor: '#1E90FF',
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 8,
-  },
-  buttonText: {
-    color: '#fff',
+  description: {
+    color: colors.textSecondary,
     fontSize: 16,
-    fontWeight: '600',
+    lineHeight: 24,
+    marginBottom: 24,
   },
 });

@@ -1,46 +1,64 @@
 import React from 'react';
-import {View, Text, TouchableOpacity, StyleSheet} from 'react-native';
+import {StyleSheet, Text, View} from 'react-native';
+import type {NativeStackScreenProps} from '@react-navigation/native-stack';
 
-export default function HomeScreen({navigation}: any) {
+import AppButton from '../components/AppButton';
+import type {RootStackParamList} from '../navigation/types';
+import {colors} from '../theme/colors';
+
+type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
+
+export default function HomeScreen({navigation}: Props) {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Home</Text>
-      <Text style={styles.text}>Esta é a página inicial.</Text>
+      <View style={styles.content}>
+        <Text style={styles.eyebrow}>VITRINE MOBILE</Text>
+        <Text style={styles.title}>Catálogo de produtos</Text>
 
-      <TouchableOpacity
-        style={styles.button}
-        onPress={() => navigation.navigate('User')}>
-        <Text style={styles.buttonText}>Ir para User</Text>
-      </TouchableOpacity>
+        <Text style={styles.description}>
+          Consulte os produtos disponíveis e acesse os detalhes de cada item.
+        </Text>
+
+        <AppButton
+          title="Minha conta"
+          onPress={() => navigation.navigate('User')}
+        />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
+    backgroundColor: colors.background,
     flex: 1,
     justifyContent: 'center',
-    alignItems: 'center',
     padding: 24,
   },
+  content: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 24,
+  },
+  eyebrow: {
+    color: colors.primary,
+    fontSize: 13,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    marginBottom: 8,
+  },
   title: {
-    fontSize: 32,
-    fontWeight: 'bold',
+    color: colors.text,
+    fontSize: 30,
+    fontWeight: '700',
     marginBottom: 12,
   },
-  text: {
-    fontSize: 18,
-    marginBottom: 24,
-  },
-  button: {
-    backgroundColor: '#1E90FF',
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 8,
-  },
-  buttonText: {
-    color: '#fff',
+  description: {
+    color: colors.textSecondary,
     fontSize: 16,
-    fontWeight: '600',
+    lineHeight: 24,
+    marginBottom: 24,
   },
 });
