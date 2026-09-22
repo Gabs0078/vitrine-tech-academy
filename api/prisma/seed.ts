@@ -52,8 +52,6 @@ async function main() {
       priceInCents: 19990,
       stock: 12,
       category: 'Periféricos',
-      imagePath: null,
-      createdById: admin.id,
     },
     {
       name: 'Teclado Mecânico',
@@ -61,8 +59,6 @@ async function main() {
       priceInCents: 29990,
       stock: 8,
       category: 'Periféricos',
-      imagePath: null,
-      createdById: admin.id,
     },
     {
       name: 'Headset Wireless',
@@ -70,8 +66,6 @@ async function main() {
       priceInCents: 34990,
       stock: 5,
       category: 'Áudio',
-      imagePath: null,
-      createdById: admin.id,
     },
     {
       name: 'Monitor 24 polegadas',
@@ -79,32 +73,35 @@ async function main() {
       priceInCents: 109990,
       stock: 3,
       category: 'Monitores',
-      imagePath: null,
-      createdById: admin.id,
     },
   ];
 
-  const seedProductNames = seedProducts.map(product => product.name);
-
-  await prisma.$transaction(async transaction => {
-    await transaction.product.deleteMany({
+  for (const product of seedProducts) {
+    await prisma.product.upsert({
       where: {
-        createdById: admin.id,
-        name: {
-          in: seedProductNames,
+        name_createdById: {
+          name: product.name,
+          createdById: admin.id,
         },
       },
+      update: {
+        description: product.description,
+        priceInCents: product.priceInCents,
+        stock: product.stock,
+        category: product.category,
+      },
+      create: {
+        ...product,
+        imagePath: null,
+        createdById: admin.id,
+      },
     });
-
-    await transaction.product.createMany({
-      data: seedProducts,
-    });
-  });
+  }
 
   console.log('Seed concluído com sucesso.');
   console.log('Usuário administrador: admin@vitrine.com');
   console.log('Usuário comum: user@vitrine.com');
-  console.log(`${seedProducts.length} produtos cadastrados.`);
+  console.log(`${seedProducts.length} produtos disponíveis.`);
 }
 
 main()
