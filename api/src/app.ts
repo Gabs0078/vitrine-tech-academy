@@ -4,6 +4,7 @@ import helmet from 'helmet';
 
 import {errorMiddleware} from './middlewares/errorMiddleware.js';
 import {authRoutes} from './routes/authRoutes.js';
+import {productRoutes} from './routes/productRoutes.js';
 
 export const app = express();
 
@@ -25,6 +26,7 @@ app.get('/health', (_request, response) => {
 });
 
 app.use('/auth', authRoutes);
+app.use('/products', productRoutes);
 
 app.use((_request, response) => {
   response.status(404).json({
