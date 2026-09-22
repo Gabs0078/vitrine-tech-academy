@@ -1,3 +1,4 @@
+import ProductDetailsScreen from './src/screens/ProductDetailsScreen';
 import React from 'react';
 import {NavigationContainer} from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
@@ -38,6 +39,11 @@ export default function App() {
           component={UserScreen}
           options={{title: 'Minha conta'}}
         />
+	<Stack.Screen
+  	  name="ProductDetails"
+  	  component={ProductDetailsScreen}
+  	  options={{title: 'Detalhes do produto'}}
+	/>
       </Stack.Navigator>
     </NavigationContainer>
   );

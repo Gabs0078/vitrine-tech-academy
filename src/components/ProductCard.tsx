@@ -1,30 +1,31 @@
 import React from 'react';
-import {StyleSheet, Text, View} from 'react-native';
+import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 
 import {colors} from '../theme/colors';
 import type {Product} from '../types/Product';
+import {formatPrice} from '../utils/formatPrice';
 
 type ProductCardProps = {
   product: Product;
+  onPress: () => void;
 };
 
-function formatPrice(price: number) {
-  const formattedPrice = price
-    .toFixed(2)
-    .replace('.', ',')
-    .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-
-  return `R$ ${formattedPrice}`;
-}
-
-export default function ProductCard({product}: ProductCardProps) {
+export default function ProductCard({
+  product,
+  onPress,
+}: ProductCardProps) {
   const stockText =
     product.stock === 1
       ? '1 unidade disponível'
       : `${product.stock} unidades disponíveis`;
 
   return (
-    <View style={styles.card}>
+    <TouchableOpacity
+      accessibilityLabel={`Ver detalhes de ${product.name}`}
+      accessibilityRole="button"
+      activeOpacity={0.75}
+      onPress={onPress}
+      style={styles.card}>
       <View style={styles.imagePlaceholder}>
         <Text style={styles.imageLetter}>
           {product.name.charAt(0).toUpperCase()}
@@ -33,7 +34,6 @@ export default function ProductCard({product}: ProductCardProps) {
 
       <View style={styles.content}>
         <Text style={styles.category}>{product.category}</Text>
-
         <Text style={styles.name}>{product.name}</Text>
 
         <Text numberOfLines={2} style={styles.description}>
@@ -43,7 +43,7 @@ export default function ProductCard({product}: ProductCardProps) {
         <Text style={styles.price}>{formatPrice(product.price)}</Text>
         <Text style={styles.stock}>{stockText}</Text>
       </View>
-    </View>
+    </TouchableOpacity>
   );
 }
 

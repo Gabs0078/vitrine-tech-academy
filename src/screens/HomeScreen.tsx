@@ -91,7 +91,16 @@ export default function HomeScreen({navigation}: Props) {
           <Text style={styles.resultText}>{resultText}</Text>
         </>
       }
-      renderItem={({item}) => <ProductCard product={item} />}
+      renderItem={({item}) => (
+  <ProductCard
+    product={item}
+    onPress={() =>
+      navigation.navigate('ProductDetails', {
+        productId: item.id,
+      })
+    }
+  />
+)}
       showsVerticalScrollIndicator={false}
     />
   );
