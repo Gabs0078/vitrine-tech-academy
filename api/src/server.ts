@@ -1,6 +1,9 @@
 import 'dotenv/config';
 
+import {startEvents} from './lib/redis.js';
 import {app} from './app.js';
+
+void startEvents();
 
 const port = Number(process.env.PORT) || 3333;
 

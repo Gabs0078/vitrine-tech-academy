@@ -116,3 +116,7 @@ api/
   src/services/
   uploads/products/
 ```
+
+## Adaptação Projeto Tech Academy
+
+A API agora oferece cache de produtos por id via Redis, TTL de 60 segundos, invalidação e eventos Pub/Sub. Para demonstração, execute `docker compose up --build -d` na raiz e acesse a API pelo proxy em `http://localhost:8080`. O aplicativo Android precisa apontar para a porta 8080 ao utilizar o Compose. `docs/VERIFICACAO.md` contém um roteiro, `docs/ARQUITETURA.md` as decisões e limitações, `docs/GESTAO.md` o backlog e `docs/openapi.json` descreve os endpoints. As credenciais de seed e o segredo padrão do Compose são apenas para demonstração local. O deploy automático não está configurado.

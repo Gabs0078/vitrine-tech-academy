@@ -1,0 +1,30 @@
+name: API CI
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    env:
+      DATABASE_URL: file:./ci.db
+      JWT_SECRET: example-ci-secret-at-least-32-characters
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx prisma migrate deploy
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run db:check
+  deploy:
+    if: ${{ false }}
+    needs: build-test
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo 'Deploy manual planejado; configure servidor e credenciais antes de habilitar.'

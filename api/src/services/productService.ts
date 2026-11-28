@@ -1,3 +1,4 @@
+import {cacheProduct, getCachedProduct, productChanged} from '../lib/redis.js';
 import {AppError} from '../errors/AppError.js';
 import {unlink} from 'node:fs/promises';
 import path from 'node:path';
@@ -101,6 +102,8 @@ export async function listProducts(search?: string) {
 }
 
 export async function findProductById(id: number) {
+  const cached = await getCachedProduct(id);
+  if (cached) return cached;
   const product = await prisma.product.findUnique({
     where: {
       id,
@@ -112,7 +115,9 @@ export async function findProductById(id: number) {
     throw new AppError(404, 'Produto não encontrado.');
   }
 
-  return serializeProduct(product);
+  const serialized = serializeProduct(product);
+  await cacheProduct(id, serialized);
+  return serialized;
 }
 
 export async function createProduct(
@@ -127,6 +132,7 @@ export async function createProduct(
     include: productInclude,
   });
 
+  await productChanged(product.id, 'criado');
   return serializeProduct(product);
 }
 
@@ -144,6 +150,7 @@ export async function updateProduct(
     include: productInclude,
   });
 
+  await productChanged(id, 'atualizado');
   return serializeProduct(product);
 }
 
@@ -162,6 +169,7 @@ export async function deleteProduct(id: number) {
     },
   });
 
+  await productChanged(id, 'excluído');
   await removeStoredImage(existingProduct.imagePath);
 }
 
@@ -184,6 +192,7 @@ export async function updateProductImage(
     include: productInclude,
   });
 
+  await productChanged(id, 'imagem_atualizada');
   await removeStoredImage(existingProduct.imagePath);
 
   return serializeProduct(product);
