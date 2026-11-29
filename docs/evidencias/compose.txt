@@ -1,0 +1,56 @@
+2026-11-28T21:05:27-03:00
+Docker Compose version 5.6.0
+NAME                             IMAGE                        COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+tech-academy-validacao-api-1     tech-academy-validacao-api   "docker-entrypoint.s…"   api       13 seconds ago   Up 11 seconds (healthy)   3333/tcp
+tech-academy-validacao-nginx-1   nginx:stable-alpine          "/docker-entrypoint.…"   nginx     13 seconds ago   Up Less than a second     127.0.0.1:18080->80/tcp
+tech-academy-validacao-redis-1   redis:7-alpine               "docker-entrypoint.s…"   redis     13 seconds ago   Up 11 seconds (healthy)   6379/tcp
+api-1  | Datasource "db": SQLite database "vitrine.db" at "file:/data/vitrine.db"
+api-1  | SQLite database vitrine.db created at file:/data/vitrine.db
+api-1  | Applying migration `20260922011720_init`
+api-1  | Applying migration `20260922020819_add_product_unique_key`
+api-1  | Seed concluído com sucesso.
+api-1  | [redis] inscrito em vitrine:produtos
+
+> api@1.0.0 verify
+> npm run prisma:generate && npm run typecheck && npm run build && npm run db:check
+
+
+> api@1.0.0 prisma:generate
+> prisma generate
+
+
+✔ Generated Prisma Client (7.10.1) to ./src/generated/prisma in 71ms
+
+
+> api@1.0.0 typecheck
+> tsc --noEmit
+
+
+> api@1.0.0 build
+> tsc
+
+
+> api@1.0.0 db:check
+> tsx src/scripts/checkDatabase.ts
+
+Conexão com SQLite realizada com sucesso.
+Usuários cadastrados: 2
+Produtos cadastrados: 4
+OK Nginx encaminha health e catálogo com dados do SQLite
+OK cadastro, login, JWT, duplicidade de e-mail e autorização ADMIN
+api-1  | [cache] invalidado vitrine:produto:5
+api-1  | [evento publicado] {"id":5,"action":"criado","timestamp":"2026-11-29T00:05:34.618Z"} | assinantes: 1
+api-1  | [evento recebido] {"id":5,"action":"criado","timestamp":"2026-11-29T00:05:34.618Z"}
+api-1  | [cache] miss vitrine:produto:5
+api-1  | [cache] hit vitrine:produto:5
+api-1  | [cache] invalidado vitrine:produto:5
+api-1  | [evento publicado] {"id":5,"action":"atualizado","timestamp":"2026-11-29T00:05:34.956Z"} | assinantes: 1
+api-1  | [evento recebido] {"id":5,"action":"atualizado","timestamp":"2026-11-29T00:05:34.956Z"}
+api-1  | [cache] miss vitrine:produto:5
+OK cache miss/hit, TTL de 60 s, invalidação no PUT e Pub/Sub publicado/recebido (produto 5)
+OK upload multipart, invalidação e download dos mesmos bytes pelo Nginx
+api-1  | [redis] indisponível; alteração gravada no SQLite { id: 5, action: 'atualizado' }
+OK leitura e atualização pelo SQLite com Redis parado
+OK retorno automático do cache e da assinatura após iniciar o Redis
+OK produto editado e imagem persistem após recriar a API
+OK exclusão remove produto, arquivo e chave de cache

@@ -1,33 +1,83 @@
-# Vitrine Mobile
+# Vitrine Mobile · Projeto Tech Academy
 
-Aplicação de catálogo desenvolvida com React Native, Express, Prisma e SQLite.
-O catálogo público permite pesquisar e consultar produtos. Usuários podem criar
-uma conta e autenticar-se; administradores também podem cadastrar, editar,
-excluir e enviar imagens para os produtos.
+Aplicativo individual de catálogo de produtos. Visitantes consultam e pesquisam
+o catálogo. Usuários podem criar conta e entrar. Administradores podem cadastrar,
+editar e excluir produtos e suas imagens.
 
-## Funcionalidades
+O aplicativo React Native acessa uma API Express por Nginx. O Prisma gerencia o
+SQLite, e o Redis guarda detalhes de produtos por até 60 segundos e distribui
+eventos de alteração via Pub/Sub.
 
-- catálogo e pesquisa consumindo a API;
-- detalhes dos produtos e imagens;
-- cadastro, login e sessão persistente com JWT;
-- autorização por papéis `USER` e `ADMIN`;
-- CRUD administrativo de produtos;
-- upload JPG, PNG ou WEBP com Multer;
-- limite de 5 MB e nomes de arquivo gerados com UUID;
-- banco SQLite, migrations e seed idempotente;
-- validação com Zod e tratamento centralizado de erros.
+## Executar a API com Docker Compose
 
-## Requisitos
+Com Docker em execução e o plugin Compose v2 ou posterior, rode os comandos na raiz do projeto.
 
-- Node.js 22 (`.node-version` incluído);
-- JDK e Android SDK configurados;
-- emulador Android em execução.
+```bash
+docker compose up --build -d --wait
+curl http://localhost:8080/health
+curl http://localhost:8080/products
+```
 
-## Configuração da API
+O proxy publica a porta 8080 no loopback por padrão. A API aplica as migrations
+na inicialização e instala os dados de demonstração na primeira inicialização do
+volume. SQLite e imagens persistem em volumes distintos.
+
+| Perfil de demonstração | E-mail | Senha |
+| --- | --- | --- |
+| Administrador | `admin@vitrine.com` | `Admin@123` |
+| Usuário | `user@vitrine.com` | `User@123` |
+
+O Compose usa um segredo JWT de demonstração. Para substituí-lo no ambiente de
+desenvolvimento, defina `JWT_SECRET` com pelo menos 32 caracteres no ambiente ou
+no `.env` da raiz. Use as credenciais acima somente na demonstração local.
+
+## Executar o Android
+
+O projeto requer Node.js 22, JDK 17, Android SDK 37, Build Tools 37.0.0,
+NDK 27.1.12297006 e um emulador Android iniciado. O teste de interface usou um
+Pixel 7 virtual com Android 15 (API 35).
+
+```bash
+npm ci
+npm start
+```
+
+Com o Metro em execução, use outro terminal na raiz do projeto.
+
+```bash
+npm run android
+```
+
+O app no emulador Android usa `http://10.0.2.2:8080` para acessar o Nginx do host.
+Se o Metro não for encontrado, execute `adb reverse tcp:8081 tcp:8081` e reabra o
+app. Para teste em aparelho físico na mesma rede, use o IP local do host como
+`VITRINE_BIND_IP` no Compose e em `API_BASE_URL` no arquivo
+`src/services/api.ts`, mantendo a porta 8080.
+
+## Verificar
+
+```bash
+npm run verify
+docker compose exec -T api npm run db:check
+node scripts/smoke-compose.mjs
+```
+
+Confira o [roteiro e os resultados](docs/VERIFICACAO.md), a
+[arquitetura](docs/ARQUITETURA.md), a [gestão individual](docs/GESTAO.md), o
+[material de avaliação](docs/AVALIACAO.md) e a [especificação OpenAPI](docs/openapi.json).
+
+`docker compose down` encerra a execução local preservando os volumes.
+`docker compose down -v` também apaga o banco e as imagens do projeto Compose.
+
+## Rodar a API fora do Compose
+
+Para desenvolver a API diretamente, use Node.js 22.12 ou posterior da série 22,
+ou Node.js 24. A porta direta é 3333. Para usar esse modo pelo app, ajuste a
+porta de `API_BASE_URL` em `src/services/api.ts`.
 
 ```bash
 cd api
-npm install
+npm ci
 cp .env.example .env
 npm run prisma:generate
 npx prisma migrate deploy
@@ -35,88 +85,5 @@ npx prisma db seed
 npm run dev
 ```
 
-A API será disponibilizada em `http://localhost:3333`. O servidor deve continuar
-aberto enquanto o aplicativo estiver sendo utilizado.
-
-As credenciais criadas pelo seed são:
-
-- administrador: `admin@vitrine.com` / `Admin@123`;
-- usuário: `user@vitrine.com` / `User@123`.
-
-O arquivo `.env` não é versionado. Defina nele uma `JWT_SECRET` aleatória com
-pelo menos 32 caracteres.
-
-## Configuração do aplicativo
-
-Na raiz do projeto:
-
-```bash
-npm install
-npm start -- --reset-cache
-```
-
-Em outro terminal:
-
-```bash
-npm run android
-```
-
-No emulador Android, o aplicativo acessa a máquina host por
-`http://10.0.2.2:3333`. Para usar um aparelho físico, altere `API_BASE_URL` em
-`src/services/api.ts` para o endereço IP local do computador.
-
-## Verificação automática
-
-Aplicativo:
-
-```bash
-npm run verify
-```
-
-API:
-
-```bash
-cd api
-npm run verify
-```
-
-## Endpoints principais
-
-| Método | Endpoint | Acesso |
-| --- | --- | --- |
-| `GET` | `/health` | Público |
-| `POST` | `/auth/register` | Público |
-| `POST` | `/auth/login` | Público |
-| `GET` | `/auth/me` | Autenticado |
-| `GET` | `/products` | Público |
-| `GET` | `/products/:id` | Público |
-| `POST` | `/products` | Administrador |
-| `PUT` | `/products/:id` | Administrador |
-| `DELETE` | `/products/:id` | Administrador |
-| `POST` | `/products/:id/image` | Administrador |
-
-No endpoint de imagem, envie `multipart/form-data` com o campo `image`.
-
-## Estrutura
-
-```text
-src/
-  components/
-  contexts/
-  navigation/
-  screens/
-  services/
-  theme/
-  types/
-api/
-  prisma/
-  src/controllers/
-  src/middlewares/
-  src/routes/
-  src/services/
-  uploads/products/
-```
-
-## Adaptação Projeto Tech Academy
-
-A API agora oferece cache de produtos por id via Redis, TTL de 60 segundos, invalidação e eventos Pub/Sub. Para demonstração, execute `docker compose up --build -d` na raiz e acesse a API pelo proxy em `http://localhost:8080`. O aplicativo Android precisa apontar para a porta 8080 ao utilizar o Compose. `docs/VERIFICACAO.md` contém um roteiro, `docs/ARQUITETURA.md` as decisões e limitações, `docs/GESTAO.md` o backlog e `docs/openapi.json` descreve os endpoints. As credenciais de seed e o segredo padrão do Compose são apenas para demonstração local. O deploy automático não está configurado.
+Defina um segredo JWT local no `.env`. Sem `REDIS_URL`, as consultas vão direto
+ao SQLite.
