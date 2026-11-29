@@ -29,7 +29,8 @@ evidência à história correspondente.
 | 4 | Bug · Edições feitas em produtos de demonstração poderiam ser sobrescritas no reinício. | O seed inicial executa uma vez por volume. Produto de teste e imagem persistem após recriar a API. | Entrypoint e smoke de persistência. |
 | 5 | Bug · O app da base usava a porta direta da API. | O app lista e consulta produtos pela porta do Nginx e permite autenticação no emulador. | Capturas Android e log HTTP do Nginx. |
 | 6 | Tarefa · Verificar contrato, arquitetura e operação. | Diagramas C4, Context Map, ADRs, SLI/SLO, OpenAPI, pipeline e runbook correspondem ao projeto. | Documentação e CI. |
-| 7 | Tarefa · Registrar o fluxo de trabalho no Jira. | Issues de história, tarefa e bug no projeto correto, com responsável, estado real e evidências. | Aguardando conexão Atlassian. O backlog local serve como referência, sem comprovar uso no Jira. |
+| 7 | Bug · O smoke test assumia que a assinatura e o cache reconectavam juntos. | Checar a volta dos dois clientes dentro de uma espera limitada. | Correção da verificação em `v1.0.1`. |
+| 8 | Tarefa · Registrar o fluxo de trabalho no Jira. | Issues de história, tarefa e bug no projeto correto, com responsável, estado real e evidências. | Aguardando conexão Atlassian. O backlog local serve como referência, sem comprovar uso no Jira. |
 
 ## Versões e acompanhamento
 
@@ -37,5 +38,6 @@ evidência à história correspondente.
   O tag é aplicado retrospectivamente para tornar essa base rastreável.
 - `v1.0.0` identifica a primeira versão integrada para avaliação, com correções
   e resultados de verificação.
+- `v1.0.1` corrige a sincronização da verificação de reconexão na CI.
 - O Git registra as mudanças. O [roteiro de verificação](VERIFICACAO.md) registra
   como repetir os testes e quais resultados foram observados.

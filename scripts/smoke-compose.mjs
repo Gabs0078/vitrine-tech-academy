@@ -141,8 +141,10 @@ try {
       compose('start', 'redis');
     }
     await eventually(() => Number(redis('PUBSUB', 'NUMSUB', 'vitrine:produtos').split('\n')[1]) >= 1);
-    assert.equal((await request(path, 200)).product.stock, 11);
-    assert.ok(Number(redis('TTL', key)) > 0);
+    await eventually(async () => {
+      assert.equal((await request(path, 200)).product.stock, 11);
+      return Number(redis('TTL', key)) > 0;
+    });
     console.log('OK retorno automático do cache e da assinatura após iniciar o Redis');
 
     compose('up', '-d', '--no-deps', '--force-recreate', '--wait', 'api');

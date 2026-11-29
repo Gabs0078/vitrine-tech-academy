@@ -4,7 +4,7 @@
 
 **Projeto Tech Academy** · prazo informado de 30/11/2026 às 23h59 (Brasília).
 
-Código e versões no [GitHub](https://github.com/Gabs0078/vitrine-tech-academy).
+Código e ZIP na [versão de avaliação](https://github.com/Gabs0078/vitrine-tech-academy/releases/tag/v1.0.1).
 O repositório é privado e requer acesso concedido ao avaliador. O ZIP da versão
 leva o mesmo código e as evidências para avaliação offline. A demonstração é
 local via Docker Compose e Android. Não há URL de site público.
