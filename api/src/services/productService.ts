@@ -1,8 +1,8 @@
-import {cacheProduct, getCachedProduct, productChanged} from '../lib/redis.js';
 import {AppError} from '../errors/AppError.js';
 import {unlink} from 'node:fs/promises';
 import path from 'node:path';
 import {prisma} from '../lib/prisma.js';
+import {cacheProduct, getCachedProduct, productChanged} from '../lib/redis.js';
 import type {
   CreateProductInput,
   UpdateProductInput,
@@ -25,6 +25,8 @@ type ProductRecord = {
   };
 };
 
+const pendingDetails = new Map<number, symbol>();
+
 const productInclude = {
   createdBy: {
     select: {
@@ -46,8 +48,8 @@ function serializeProduct(product: ProductRecord) {
     imageUrl: product.imagePath,
     createdById: product.createdById,
     createdBy: product.createdBy,
-    createdAt: product.createdAt,
-    updatedAt: product.updatedAt,
+    createdAt: product.createdAt.toISOString(),
+    updatedAt: product.updatedAt.toISOString(),
   };
 }
 
@@ -102,22 +104,34 @@ export async function listProducts(search?: string) {
 }
 
 export async function findProductById(id: number) {
-  const cached = await getCachedProduct(id);
+  const cached = await getCachedProduct<ReturnType<typeof serializeProduct>>(id);
   if (cached) return cached;
-  const product = await prisma.product.findUnique({
-    where: {
-      id,
-    },
-    include: productInclude,
-  });
+  const read = Symbol();
+  pendingDetails.set(id, read);
+  try {
+    const product = await prisma.product.findUnique({
+      where: {id},
+      include: productInclude,
+    });
 
-  if (!product) {
-    throw new AppError(404, 'Produto não encontrado.');
+    if (!product) {
+      throw new AppError(404, 'Produto não encontrado.');
+    }
+
+    const serialized = serializeProduct(product);
+    if (pendingDetails.get(id) === read) {
+      await cacheProduct(id, serialized);
+    }
+    return serialized;
+  } finally {
+    if (pendingDetails.get(id) === read) pendingDetails.delete(id);
   }
+}
 
-  const serialized = serializeProduct(product);
-  await cacheProduct(id, serialized);
-  return serialized;
+async function invalidateProduct(id: number, action: string) {
+  // Uma leitura iniciada antes da mutação não deve repovoar o cache.
+  pendingDetails.delete(id);
+  await productChanged(id, action);
 }
 
 export async function createProduct(
@@ -132,7 +146,7 @@ export async function createProduct(
     include: productInclude,
   });
 
-  await productChanged(product.id, 'criado');
+  await invalidateProduct(product.id, 'criado');
   return serializeProduct(product);
 }
 
@@ -140,8 +154,6 @@ export async function updateProduct(
   id: number,
   input: UpdateProductInput,
 ) {
-  await findProductById(id);
-
   const product = await prisma.product.update({
     where: {
       id,
@@ -150,7 +162,7 @@ export async function updateProduct(
     include: productInclude,
   });
 
-  await productChanged(id, 'atualizado');
+  await invalidateProduct(id, 'atualizado');
   return serializeProduct(product);
 }
 
@@ -169,7 +181,7 @@ export async function deleteProduct(id: number) {
     },
   });
 
-  await productChanged(id, 'excluído');
+  await invalidateProduct(id, 'excluído');
   await removeStoredImage(existingProduct.imagePath);
 }
 
@@ -192,7 +204,7 @@ export async function updateProductImage(
     include: productInclude,
   });
 
-  await productChanged(id, 'imagem_atualizada');
+  await invalidateProduct(id, 'imagem_atualizada');
   await removeStoredImage(existingProduct.imagePath);
 
   return serializeProduct(product);

@@ -85,7 +85,7 @@ export default function HomeScreen({navigation}: Props) {
             </Text>
             <Text style={styles.emptyText}>
               {error
-                ? 'Confira se a API está executando na porta 3333.'
+                ? 'Confira se a API está acessível e tente novamente.'
                 : 'Tente pesquisar utilizando outro nome ou categoria.'}
             </Text>
             {error ? (

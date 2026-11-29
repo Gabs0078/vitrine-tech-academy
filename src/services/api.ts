@@ -4,8 +4,8 @@ import type {Product} from '../types/Product';
 import type {AuthResponse, User} from '../types/User';
 
 export const API_BASE_URL = Platform.select({
-  android: 'http://10.0.2.2:3333',
-  default: 'http://localhost:3333',
+  android: 'http://10.0.2.2:8080',
+  default: 'http://localhost:8080',
 }) as string;
 
 type ProductInput = {
@@ -51,18 +51,22 @@ async function apiRequest<T>(
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...options,
-    headers,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {...options, headers});
+  } catch {
+    throw new ApiError('Não foi possível conectar à API.', 0);
+  }
 
   if (response.status === 204) {
     return undefined as T;
   }
 
-  const text = await response.text();
-  const data = text ? JSON.parse(text) : {};
+  if (!response.headers.get('content-type')?.includes('application/json')) {
+    throw new ApiError('A API retornou uma resposta inesperada.', response.status);
+  }
 
+  const data = await response.json();
   if (!response.ok) {
     throw new ApiError(
       data.message ?? 'Não foi possível concluir a operação.',

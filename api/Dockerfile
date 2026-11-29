@@ -6,4 +6,4 @@ RUN npm ci
 COPY . .
 RUN npx prisma generate && npm run build && mkdir -p /data uploads/products
 EXPOSE 3333
-CMD ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed && node dist/server.js"]
+CMD ["sh", "./docker-entrypoint.sh"]

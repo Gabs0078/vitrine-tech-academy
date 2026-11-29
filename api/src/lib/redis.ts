@@ -1,51 +1,83 @@
 import {createClient} from 'redis';
 
-const url = process.env.REDIS_URL;
-const client = url ? createClient({url, socket: {connectTimeout: 1500, reconnectStrategy: false}}) : null;
-const subscriber = url ? createClient({url, socket: {connectTimeout: 1500, reconnectStrategy: false}}) : null;
-for (const connection of [client, subscriber]) {
-  connection?.on('error', error => console.error('[redis] erro:', error.message));
+const CHANNEL = 'vitrine:produtos';
+const TTL_SECONDS = 60;
+
+const client = process.env.REDIS_URL
+  ? createClient({
+      url: process.env.REDIS_URL,
+      socket: {connectTimeout: 1500},
+      disableOfflineQueue: true,
+      commandOptions: {timeout: 500, rejectInFlight: true},
+    })
+  : null;
+const subscriber = client?.duplicate({
+  disableOfflineQueue: false,
+  commandOptions: {},
+});
+
+client?.on('error', error => console.warn('[redis] cache:', error.message));
+subscriber?.on('error', error => console.warn('[redis] assinante:', error.message));
+client?.on('ready', () => console.log('[redis] cache conectado'));
+subscriber?.on('ready', () => console.log('[redis] assinante conectado'));
+
+export async function startRedis() {
+  if (!client || !subscriber) return;
+
+  await Promise.all([
+    client.connect(),
+    subscriber.connect().then(async () => {
+      await subscriber.subscribe(CHANNEL, message => {
+        console.log('[evento recebido]', message);
+      });
+      console.log('[redis] inscrito em', CHANNEL);
+    }),
+  ]).catch(error => console.warn('[redis] inicialização:', error.message));
 }
 
-async function connect() {
-  if (!client) return false;
-  if (client.isOpen) return true;
-  try { await client.connect(); return true; }
-  catch { return false; }
+function productKey(id: number) {
+  return `vitrine:produto:${id}`;
 }
 
-export async function startEvents() {
-  if (!subscriber) return;
+export async function getCachedProduct<T>(id: number): Promise<T | null> {
+  if (!client?.isReady) return null;
+
   try {
-    await subscriber.connect();
-    await subscriber.subscribe('vitrine:produtos', message => {
-      console.log('[evento recebido]', message);
-    });
-    console.log('[redis] inscrito em vitrine:produtos');
-  } catch (error) { console.error('[redis] subscriber indisponível', error); }
-}
-
-export async function getCachedProduct(id: number) {
-  try {
-    if (!await connect() || !client) return null;
-    const value = await client.get(`produto:${id}`);
-    console.log(`[cache] ${value ? 'hit' : 'miss'} produto:${id}`);
-    return value ? JSON.parse(value) as Record<string, unknown> : null;
-  } catch (error) { console.error('[cache] leitura falhou', error); return null; }
+    const key = productKey(id);
+    const value = await client.get(key);
+    console.log(`[cache] ${value ? 'hit' : 'miss'} ${key}`);
+    return value ? JSON.parse(value) as T : null;
+  } catch (error) {
+    console.warn('[cache] leitura falhou:', error);
+    return null;
+  }
 }
 
 export async function cacheProduct(id: number, product: object) {
+  if (!client?.isReady) return;
+
   try {
-    if (await connect() && client) await client.set(`produto:${id}`, JSON.stringify(product), {EX: 60});
-  } catch (error) { console.error('[cache] gravação falhou', error); }
+    await client.set(productKey(id), JSON.stringify(product), {
+      expiration: {type: 'EX', value: TTL_SECONDS},
+    });
+  } catch (error) {
+    console.warn('[cache] gravação falhou:', error);
+  }
 }
 
 export async function productChanged(id: number, action: string) {
+  if (!client?.isReady) {
+    if (client) console.warn('[redis] indisponível; alteração gravada no SQLite', {id, action});
+    return;
+  }
+
   try {
-    if (!await connect() || !client) return;
-    await client.del(`produto:${id}`);
+    await client.del(productKey(id));
+    console.log('[cache] invalidado', productKey(id));
     const message = JSON.stringify({id, action, timestamp: new Date().toISOString()});
-    await client.publish('vitrine:produtos', message);
-    console.log('[evento publicado]', message, '| cache invalidado');
-  } catch (error) { console.error('[redis] invalidação/publicação falhou', error); }
+    const subscribers = await client.publish(CHANNEL, message);
+    console.log('[evento publicado]', message, '| assinantes:', subscribers);
+  } catch (error) {
+    console.warn('[redis] invalidação/publicação falhou:', error);
+  }
 }

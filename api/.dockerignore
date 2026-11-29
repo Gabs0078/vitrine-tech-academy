@@ -1,6 +1,8 @@
 node_modules
 dist
 .env
+*.db*
 prisma/*.db*
+src/generated/prisma
 uploads/products/*
 !uploads/products/.gitkeep

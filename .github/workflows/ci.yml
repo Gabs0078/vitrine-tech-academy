@@ -1,30 +1,36 @@
-name: API CI
+name: CI da Vitrine
 on: [push, pull_request, workflow_dispatch]
+
 jobs:
-  build-test:
+  mobile:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: api
-    env:
-      DATABASE_URL: file:./ci.db
-      JWT_SECRET: example-ci-secret-at-least-32-characters
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 22
           cache: npm
-          cache-dependency-path: api/package-lock.json
       - run: npm ci
-      - run: npx prisma generate
-      - run: npx prisma migrate deploy
-      - run: npm run typecheck
-      - run: npm run build
-      - run: npm run db:check
-  deploy:
-    if: ${{ false }}
-    needs: build-test
+      - run: npm run verify
+
+  compose:
     runs-on: ubuntu-latest
     steps:
-      - run: echo 'Deploy manual planejado; configure servidor e credenciais antes de habilitar.'
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: docker compose up --build -d --wait
+      - run: docker compose exec -T api npm run db:check
+      - run: node scripts/smoke-compose.mjs --resiliencia
+      - run: docker compose logs --no-color
+        if: failure()
+      - run: docker compose down -v
+        if: always()
+
+  deploy:
+    if: ${{ false }}
+    needs: [mobile, compose]
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo 'Deploy manual previsto no runbook de arquitetura.'

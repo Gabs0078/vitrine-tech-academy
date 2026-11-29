@@ -3,6 +3,7 @@ import multer from 'multer';
 import {ZodError} from 'zod';
 
 import {AppError} from '../errors/AppError.js';
+import {Prisma} from '../generated/prisma/client.js';
 
 export const errorMiddleware: ErrorRequestHandler = (
   error,
@@ -36,6 +37,18 @@ export const errorMiddleware: ErrorRequestHandler = (
       message: error.message,
     });
     return;
+  }
+
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    if (error.code === 'P2002') {
+      response.status(409).json({message: 'Já existe um registro com esses dados.'});
+      return;
+    }
+
+    if (error.code === 'P2025') {
+      response.status(404).json({message: 'Registro não encontrado.'});
+      return;
+    }
   }
 
   if (error instanceof SyntaxError) {
